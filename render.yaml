@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: pulseai-ecommerce
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /

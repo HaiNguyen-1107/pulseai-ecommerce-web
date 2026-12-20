@@ -1,0 +1,5 @@
+Mô hình,Cân bằng,Train ROC-AUC,ROC-AUC,Gap (Train-Test),5-Fold CV (Mean),5-Fold CV (Std),PR-AUC,Lift@10%,Recall@10%,Precision,Recall,F1-Score,Accuracy,Thời gian (s)
+XGBoost,scale_pos_weight=86.8,0.6979,0.5832,0.1147,0.6134,0.0216,0.023,1.77,0.1765,0.017,0.4454,0.0327,0.6983,0.21
+Neural Network (MLP),SMOTE ratio=0.3,0.6234,0.6006,0.0228,0.6113,0.0244,0.0199,1.6,0.1597,0.0417,0.0168,0.024,0.9843,2.22
+Logistic Regression,Class Weight Balanced,0.6209,0.5996,0.0213,0.6093,0.0273,0.02,1.51,0.1513,0.0148,0.4706,0.0288,0.6364,0.04
+Random Forest,Class Weight Balanced,0.6721,0.5757,0.0965,0.6085,0.0237,0.0216,1.51,0.1513,0.0155,0.3193,0.0296,0.7605,0.83
