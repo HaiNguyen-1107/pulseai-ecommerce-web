@@ -1,7 +1,5 @@
 /**
- * Giao diện và tương tác cho Trang 5: Đánh giá 4 Mô hình ML & Huấn luyện lại Pipeline.
- * Thiết kế lại hoàn toàn theo chuẩn Modern SaaS Analytics Craft (Unified Evaluation Ribbon,
- * Clean Leaderboard, Tonal Confusion Matrix, Progressive Disclosure Drawer & Anti-Leakage Pipeline).
+ * Giao diện và xử lý tương tác cho Trang 5: Đánh giá 4 Mô hình ML & Huấn luyện lại Pipeline.
  */
 window.PageModels = (() => {
   const state = {
@@ -490,6 +488,9 @@ window.PageModels = (() => {
     const rd = ov.readiness || {};
     syncChromeFromMeta(dbMeta);
 
+    const needsCustomTrain = Boolean(dbMeta.is_custom && !ctx.is_retrained && rd.can_train && !state.training);
+    const needsApplyToPredict = Boolean(ctx.is_retrained && !ctx.applied_to_predict && !state.training);
+
     const actionBanner = state.actionStatus
       ? `
       <div class="ai-notice-banner ${
@@ -506,13 +507,35 @@ window.PageModels = (() => {
             : ""
       }">
         <span class="font-medium">${escHtml(state.actionStatus.message)}</span>
-        ${
-          state.actionStatus.showJumpPredict
-            ? `<button id="btnJumpToPredictAfterApply" type="button" class="btn-cta-dark" style="height:32px; font-size:12.5px;">Mở Trang 4 xem SHAP →</button>`
-            : ""
-        }
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          ${
+            needsApplyToPredict
+              ? `<button id="btnQuickApplyTop" type="button" class="btn-cta-dark" style="height:32px; font-size:12.5px;">Áp dụng sang Trang 4 (SHAP) →</button>`
+              : ""
+          }
+          ${
+            state.actionStatus.showJumpPredict
+              ? `<button id="btnJumpToPredictAfterApply" type="button" class="btn-cta-dark" style="height:32px; font-size:12.5px;">Mở Trang 4 xem SHAP →</button>`
+              : ""
+          }
+        </div>
       </div>`
-      : "";
+      : needsCustomTrain
+        ? `
+      <div class="ai-notice-banner ai-notice-banner--warn">
+        <div class="space-y-0.5 max-w-3xl">
+          <div class="font-semibold">Đang dùng dữ liệu mới (${escHtml(dbMeta.source_name)}) — Chưa huấn luyện bộ mô hình riêng</div>
+          <p class="text-[12.5px] opacity-90 m-0">Hệ thống đã sẵn sàng huấn luyện 4 mô hình trên ${fmtInt(rd.cohort_size || 0)} khách hàng (${fmtInt(rd.positive_count || 0)} ca mua lại). Có thể chạy ngay hoặc điều chỉnh tùy chọn bên dưới.</p>
+        </div>
+        <button id="btnQuickTrainTop" type="button" class="btn-cta-dark shrink-0" style="height:34px; font-size:12.5px;">Chạy huấn luyện 4 mô hình ngay</button>
+      </div>`
+        : needsApplyToPredict
+          ? `
+      <div class="ai-notice-banner ai-notice-banner--ok">
+        <span class="font-medium">Đã huấn luyện xong 4 mô hình cho <strong>${escHtml(ctx.source_name)}</strong> nhưng chưa đồng bộ sang Trang 4 (SHAP).</span>
+        <button id="btnQuickApplyTop" type="button" class="btn-cta-dark shrink-0" style="height:32px; font-size:12.5px;">Áp dụng sang Trang 4 (SHAP) →</button>
+      </div>`
+          : "";
 
     const smallSampleBanner =
       Number(sm.test_pos || 0) > 0 && Number(sm.test_pos || 0) < 5
@@ -821,6 +844,8 @@ window.PageModels = (() => {
     const chkCv = container.querySelector("#chkRunCv");
     const runBtn = container.querySelector("#btnRunTrainPipeline");
     const applyBtn = container.querySelector("#btnApplyModelToPredict");
+    const quickTrainTopBtn = container.querySelector("#btnQuickTrainTop");
+    const quickApplyTopBtn = container.querySelector("#btnQuickApplyTop");
     const resetBtn = container.querySelector("#btnResetOlistModels");
     const jumpPredBtn = container.querySelector("#btnJumpToPredictAfterApply");
     const headJumpPred = container.querySelector("#btnModelsJumpPredict");
@@ -912,6 +937,12 @@ window.PageModels = (() => {
     }
     if (applyBtn) {
       applyBtn.addEventListener("click", () => applyToPredictPage(container));
+    }
+    if (quickTrainTopBtn) {
+      quickTrainTopBtn.addEventListener("click", () => executeTraining(container));
+    }
+    if (quickApplyTopBtn) {
+      quickApplyTopBtn.addEventListener("click", () => applyToPredictPage(container));
     }
     if (resetBtn) {
       resetBtn.addEventListener("click", () => resetOlistModels(container));

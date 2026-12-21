@@ -1,7 +1,5 @@
 /**
- * Giao diện và logic xử lý cho Trang 2: Nguồn dữ liệu & Chuẩn hóa (Data Source & Importer).
- * Thiết kế lại hoàn toàn theo chuẩn Modern SaaS Onboarding Craft (Minimal Stepper,
- * Hairline Metric Strips, Calm Dropzone, Anti-Leakage Rules & Progressive Disclosure Drawer).
+ * Giao diện và xử lý tương tác cho Trang 2: Nguồn dữ liệu & Chuẩn hóa CSV.
  */
 window.PageData = (() => {
   const state = {
@@ -282,7 +280,7 @@ window.PageData = (() => {
                 state.uploading
                   ? `<div class="text-[14px] font-semibold text-indigo-600">Đang đọc tệp CSV và nhận diện cấu trúc cột...</div>`
                   : `<div class="text-[14px] font-semibold text-slate-900">Kéo thả tệp .CSV vào đây, hoặc <span class="text-indigo-600">chọn từ máy tính</span></div>
-                     <p class="text-[12.5px] text-slate-500 m-0">Tự nhận diện định dạng ngày DD/MM/YYYY, YYYY-MM-DD và tiền tệ VND/BRL/USD</p>`
+                     <p class="text-[12.5px] text-slate-500 m-0">Tự nhận diện định dạng ngày DD/MM/YYYY, YYYY-MM-DD và tiền tệ VND/USD/GBP/EUR/BRL</p>`
               }
             </div>
           </div>
@@ -597,8 +595,10 @@ window.PageData = (() => {
                 <label for="selectCurrency" class="seg-field-label">Đơn vị tiền tệ</label>
                 <select id="selectCurrency" class="seg-input">
                   <option value="VND" ${state.form.currency === "VND" ? "selected" : ""}>VND (₫) — Việt Nam Đồng</option>
-                  <option value="BRL" ${state.form.currency === "BRL" ? "selected" : ""}>BRL (R$) — Real Brazil</option>
                   <option value="USD" ${state.form.currency === "USD" ? "selected" : ""}>USD ($) — Đô la Mỹ</option>
+                  <option value="GBP" ${state.form.currency === "GBP" ? "selected" : ""}>GBP (£) — Bảng Anh</option>
+                  <option value="EUR" ${state.form.currency === "EUR" ? "selected" : ""}>EUR (€) — Euro</option>
+                  <option value="BRL" ${state.form.currency === "BRL" ? "selected" : ""}>BRL (R$) — Real Brazil</option>
                 </select>
               </div>
               <div>

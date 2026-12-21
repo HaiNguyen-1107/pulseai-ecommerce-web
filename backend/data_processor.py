@@ -318,12 +318,21 @@ def _auto_suggest_mapping(columns: list[str]) -> dict[str, str]:
     return mapping
 
 
-def _infer_currency(df: pd.DataFrame, order_val_col: str, headers: list[str]) -> str:
-    """Đoán đơn vị tiền tệ hợp lý dựa trên ký hiệu chuỗi, biên độ giá trị và ngôn ngữ cột."""
+def _infer_currency(
+    df: pd.DataFrame,
+    order_val_col: str,
+    headers: list[str],
+    state_col: str = "",
+) -> str:
+    """Đoán đơn vị tiền tệ hợp lý dựa trên ký hiệu chuỗi, biên độ giá trị, khu vực và ngôn ngữ cột."""
     if order_val_col and order_val_col in df.columns:
         sample_str = " ".join(df[order_val_col].dropna().astype(str).head(50).tolist()).lower()
         if "r$" in sample_str or "brl" in sample_str:
             return "BRL"
+        if "£" in sample_str or "gbp" in sample_str:
+            return "GBP"
+        if "€" in sample_str or "eur" in sample_str:
+            return "EUR"
         if "đ" in sample_str or "vnd" in sample_str or "vnđ" in sample_str:
             return "VND"
         if "$" in sample_str or "usd" in sample_str:
@@ -335,7 +344,36 @@ def _infer_currency(df: pd.DataFrame, order_val_col: str, headers: list[str]) ->
     joined_headers = " ".join(_strip_accents_norm(c) for c in headers)
     if any(k in joined_headers for k in ("ma_don", "ngay_dat", "tong_tien", "phi_ship", "tinh_thanh")):
         return "VND"
-    return "BRL"
+
+    if state_col and state_col in df.columns:
+        st_vals = (
+            df[state_col]
+            .dropna()
+            .astype(str)
+            .head(200)
+            .map(_strip_accents_norm)
+            .tolist()
+        )
+        if st_vals:
+            top_state = pd.Series(st_vals).mode().iloc[0]
+            if top_state in {"united_kingdom", "uk", "great_britain", "england"}:
+                return "GBP"
+            if top_state in {
+                "germany", "france", "netherlands", "eire", "ireland",
+                "spain", "italy", "belgium", "portugal", "austria", "finland",
+            }:
+                return "EUR"
+            if top_state in {"vietnam", "viet_nam", "ho_chi_minh", "ha_noi", "tp_hcm", "hcm", "hn", "da_nang"}:
+                return "VND"
+            br_states = {
+                "sp", "rj", "mg", "rs", "pr", "sc", "ba", "df", "go", "es",
+                "pe", "ce", "pa", "mt", "ma", "ms", "pb", "pi", "rn", "al",
+                "se", "to", "ro", "am", "ac", "ap", "rr", "brazil", "brasil",
+            }
+            if sum(1 for v in st_vals if v in br_states) / len(st_vals) >= 0.5:
+                return "BRL"
+
+    return "USD"
 
 
 def _infer_status_choices(df: pd.DataFrame, status_col: str) -> tuple[list[dict[str, Any]], list[str]]:
@@ -880,7 +918,12 @@ def stage_uploaded_csv(filename: str, raw_bytes: bytes) -> dict[str, Any]:
 
     columns = list(raw_df.columns)
     mapping = _auto_suggest_mapping(columns)
-    currency = _infer_currency(raw_df, mapping.get("order_value") or "", columns)
+    currency = _infer_currency(
+        raw_df,
+        mapping.get("order_value") or "",
+        columns,
+        mapping.get("customer_state") or "",
+    )
     _, default_statuses = _infer_status_choices(raw_df, mapping.get("order_status") or "")
 
     _, audit_payload = _build_audit_and_clean_df(

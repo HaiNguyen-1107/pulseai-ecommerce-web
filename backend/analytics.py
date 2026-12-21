@@ -338,6 +338,38 @@ def _build_order_value_distribution(df: pd.DataFrame, currency: str = "BRL") -> 
                 ">= 100 USD",
             ),
         },
+        "GBP": {
+            "bins": [-np.inf, 50.0, 100.0, 250.0, 500.0, np.inf],
+            "bucket_defs": [
+                ("< 50 GBP", "Đơn giá nhỏ"),
+                ("50 - 100 GBP", "Phổ thông thấp"),
+                ("100 - 250 GBP", "Phân khúc chủ đạo"),
+                ("250 - 500 GBP", "Giá trị cao"),
+                (">= 500 GBP", "Đơn hàng lớn"),
+            ],
+            "pair_labels": (
+                "< 100 GBP",
+                "50 - 250 GBP",
+                "100 - 500 GBP",
+                ">= 250 GBP",
+            ),
+        },
+        "EUR": {
+            "bins": [-np.inf, 50.0, 100.0, 250.0, 500.0, np.inf],
+            "bucket_defs": [
+                ("< 50 EUR", "Đơn giá nhỏ"),
+                ("50 - 100 EUR", "Phổ thông thấp"),
+                ("100 - 250 EUR", "Phân khúc chủ đạo"),
+                ("250 - 500 EUR", "Giá trị cao"),
+                (">= 500 EUR", "Đơn hàng lớn"),
+            ],
+            "pair_labels": (
+                "< 100 EUR",
+                "50 - 250 EUR",
+                "100 - 500 EUR",
+                ">= 250 EUR",
+            ),
+        },
         "BRL": {
             "bins": [-np.inf, 50.0, 100.0, 250.0, 500.0, np.inf],
             "bucket_defs": [
@@ -356,7 +388,7 @@ def _build_order_value_distribution(df: pd.DataFrame, currency: str = "BRL") -> 
         },
     }
 
-    cfg = order_value_configs.get(currency, order_value_configs["BRL"])
+    cfg = order_value_configs.get(currency, order_value_configs["USD"])
     bins = cfg["bins"]
     bucket_defs = cfg["bucket_defs"]
     pair_labels = cfg["pair_labels"]
