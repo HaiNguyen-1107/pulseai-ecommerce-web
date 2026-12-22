@@ -428,15 +428,19 @@
       segmentsDirty = true;
       predictDirty = true;
       modelsDirty = true;
+      if (window.AppAPI && window.AppAPI.clearCache) window.AppAPI.clearCache();
     },
     markSegmentsDirty() {
       segmentsDirty = true;
+      if (window.AppAPI && window.AppAPI.clearCache) window.AppAPI.clearCache("/api/segments/");
     },
     markPredictDirty() {
       predictDirty = true;
+      if (window.AppAPI && window.AppAPI.clearCache) window.AppAPI.clearCache("/api/predict/");
     },
     markModelsDirty() {
       modelsDirty = true;
+      if (window.AppAPI && window.AppAPI.clearCache) window.AppAPI.clearCache("/api/models/");
     },
     openPredictForCustomer(customerId) {
       pendingPredictCustomerId = customerId;
@@ -587,4 +591,10 @@
     window.history.replaceState(null, "", `#${initialPage}`);
   }
   navigate(initialPage, false);
+  // Tải trước ngầm các phân hệ còn lại để chuyển tab gần như tức thì
+  setTimeout(() => {
+    if (window.AppAPI && window.AppAPI.prefetchTabs) {
+      window.AppAPI.prefetchTabs(initialPage);
+    }
+  }, 600);
 })();

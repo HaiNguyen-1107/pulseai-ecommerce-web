@@ -1,7 +1,29 @@
 /**
- * Lớp giao tiếp API giữa Frontend và FastAPI Backend (Trang 1, Trang 2, Trang 3 & Trang 4).
+ * Lớp giao tiếp REST API giữa Frontend và FastAPI Backend (Trang 1 đến Trang 5).
  */
 window.AppAPI = (() => {
+  const _getCache = new Map();
+  const _inflight = new Map();
+
+  function clonePayload(obj) {
+    try {
+      if (typeof structuredClone === "function") return structuredClone(obj);
+    } catch (_err) {
+      // Fallback sang JSON clone
+    }
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function clearCache(prefix = null) {
+    if (!prefix) {
+      _getCache.clear();
+      return;
+    }
+    for (const k of Array.from(_getCache.keys())) {
+      if (k.startsWith(prefix)) _getCache.delete(k);
+    }
+  }
+
   async function requestJson(url, options = {}) {
     const res = await fetch(url, options);
     if (!res.ok) {
@@ -15,6 +37,27 @@ window.AppAPI = (() => {
       throw new Error(detail);
     }
     return res.json();
+  }
+
+  async function requestCachedGet(url) {
+    if (_getCache.has(url)) {
+      return clonePayload(_getCache.get(url));
+    }
+    if (_inflight.has(url)) {
+      const shared = await _inflight.get(url);
+      return clonePayload(shared);
+    }
+    const p = requestJson(url)
+      .then((data) => {
+        _getCache.set(url, data);
+        return data;
+      })
+      .finally(() => {
+        _inflight.delete(url);
+      });
+    _inflight.set(url, p);
+    const data = await p;
+    return clonePayload(data);
   }
 
   function buildOverviewQuery(params) {
@@ -60,18 +103,40 @@ window.AppAPI = (() => {
   }
 
   return {
+    clearCache,
+    prefetchTabs(activePage = "overview") {
+      const urls = [];
+      if (activePage !== "overview") {
+        urls.push("/api/overview/meta");
+        urls.push("/api/overview?date_preset=all&state=ALL&granularity=month");
+      }
+      if (activePage !== "segments") urls.push("/api/segments/overview");
+      if (activePage !== "predict") urls.push("/api/predict/overview");
+      if (activePage !== "models") urls.push("/api/models/overview?threshold=0.5&selected_model=XGBoost");
+      if (activePage !== "data") urls.push("/api/data/state");
+      urls.forEach((u, idx) => {
+        setTimeout(() => {
+          if (!_getCache.has(u) && !_inflight.has(u)) {
+            requestCachedGet(u).catch(() => {});
+          }
+        }, idx * 180);
+      });
+    },
+
     // Trang 1: Tổng quan
     getOverviewMeta() {
-      return requestJson("/api/overview/meta");
+      return requestCachedGet("/api/overview/meta");
     },
     getOverviewData(params) {
-      return requestJson(`/api/overview?${buildOverviewQuery(params)}`);
+      return requestCachedGet(`/api/overview?${buildOverviewQuery(params)}`);
     },
     getOverviewTrend(params) {
-      return requestJson(`/api/overview/trend?${buildOverviewQuery(params)}`);
+      return requestCachedGet(`/api/overview/trend?${buildOverviewQuery(params)}`);
     },
-    refreshDatabase() {
-      return requestJson("/api/refresh", { method: "POST" });
+    async refreshDatabase() {
+      const res = await requestJson("/api/refresh", { method: "POST" });
+      clearCache();
+      return res;
     },
     getExportUrl(params) {
       return `/api/overview/export?${buildOverviewQuery(params)}`;
@@ -79,7 +144,7 @@ window.AppAPI = (() => {
 
     // Trang 2: Dữ liệu
     getDataState() {
-      return requestJson("/api/data/state");
+      return requestCachedGet("/api/data/state");
     },
     getSampleCsvUrl() {
       return "/api/data/sample-csv";
@@ -99,20 +164,24 @@ window.AppAPI = (() => {
         body: JSON.stringify(payload),
       });
     },
-    activateStagedCsv(payload) {
-      return requestJson("/api/data/activate", {
+    async activateStagedCsv(payload) {
+      const res = await requestJson("/api/data/activate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      clearCache();
+      return res;
     },
-    resetToOlist() {
-      return requestJson("/api/data/reset-olist", { method: "POST" });
+    async resetToOlist() {
+      const res = await requestJson("/api/data/reset-olist", { method: "POST" });
+      clearCache();
+      return res;
     },
 
     // Trang 3: Phân khúc Khách hàng RFM & K-Means
     getSegmentsOverview() {
-      return requestJson("/api/segments/overview");
+      return requestCachedGet("/api/segments/overview");
     },
     getSegmentsCustomers(params) {
       return requestJson(`/api/segments/customers?${buildSegmentsQuery(params)}`);
@@ -126,8 +195,10 @@ window.AppAPI = (() => {
 
     // Trang 4: Dự báo & Giải thích AI (SHAP)
     getPredictOverview(customerId = null) {
-      const q = customerId ? `?customer_id=${encodeURIComponent(customerId)}` : "";
-      return requestJson(`/api/predict/overview${q}`);
+      if (customerId) {
+        return requestJson(`/api/predict/overview?customer_id=${encodeURIComponent(customerId)}`);
+      }
+      return requestCachedGet("/api/predict/overview");
     },
     getPredictQueue(params) {
       return requestJson(`/api/predict/queue?${buildPredictQueueQuery(params)}`);
@@ -153,7 +224,7 @@ window.AppAPI = (() => {
         threshold: String(threshold),
         selected_model: selectedModel,
       });
-      return requestJson(`/api/models/overview?${q.toString()}`);
+      return requestCachedGet(`/api/models/overview?${q.toString()}`);
     },
     getModelsConfusionMatrix(modelName, threshold) {
       const q = new URLSearchParams({
@@ -162,18 +233,27 @@ window.AppAPI = (() => {
       });
       return requestJson(`/api/models/confusion-matrix?${q.toString()}`);
     },
-    trainModelsPipeline(payload) {
-      return requestJson("/api/models/train", {
+    async trainModelsPipeline(payload) {
+      const res = await requestJson("/api/models/train", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      clearCache("/api/models/");
+      clearCache("/api/predict/");
+      return res;
     },
-    applyModelToPredict() {
-      return requestJson("/api/models/apply-predict", { method: "POST" });
+    async applyModelToPredict() {
+      const res = await requestJson("/api/models/apply-predict", { method: "POST" });
+      clearCache("/api/models/");
+      clearCache("/api/predict/");
+      return res;
     },
-    resetModelsToOlist() {
-      return requestJson("/api/models/reset-olist", { method: "POST" });
+    async resetModelsToOlist() {
+      const res = await requestJson("/api/models/reset-olist", { method: "POST" });
+      clearCache("/api/models/");
+      clearCache("/api/predict/");
+      return res;
     },
     getModelsExportUrl(threshold = 0.5) {
       return `/api/models/export?threshold=${encodeURIComponent(String(threshold))}`;

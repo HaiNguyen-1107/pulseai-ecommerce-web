@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
+import re
+import threading
+from collections import OrderedDict
 from typing import Any
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from backend.analytics import build_overview_payload, build_overview_trend_only, export_overview_csv, get_overview_meta
+from backend.analytics import (
+    build_overview_payload,
+    build_overview_trend_only,
+    export_overview_csv,
+    export_overview_excel,
+    get_overview_meta,
+)
 from backend.data_processor import (
     activate_staged_csv,
     generate_sample_csv_bytes,
@@ -17,6 +26,7 @@ from backend.data_processor import (
     stage_uploaded_csv,
 )
 from backend.db import load_orders_data, reset_to_olist
+from backend.session_ctx import get_session_id
 from backend.model_trainer import (
     apply_trained_to_predict,
     export_models_comparison_csv,
@@ -41,6 +51,77 @@ from backend.prediction_shap import (
 )
 
 router = APIRouter(prefix="/api", tags=["analytics"])
+
+_CACHE_LOCK = threading.Lock()
+_OVERVIEW_CACHE: OrderedDict[tuple[Any, ...], dict[str, Any]] = OrderedDict()
+_OVERVIEW_META_CACHE: OrderedDict[tuple[Any, ...], dict[str, Any]] = OrderedDict()
+_OVERVIEW_TREND_CACHE: OrderedDict[tuple[Any, ...], dict[str, Any]] = OrderedDict()
+_MAX_OVERVIEW_CACHE = 48
+
+
+def _overview_scope_key(meta: dict[str, Any]) -> tuple[Any, ...]:
+    source_mode = str(meta.get("source_mode", "olist"))
+    scope_id = get_session_id() if source_mode == "custom_csv" else "olist"
+    return (
+        scope_id,
+        source_mode,
+        str(meta.get("source_name", "")),
+        int(meta.get("total_rows", 0) or 0),
+        str(meta.get("synced_at", "")),
+    )
+
+
+def _lru_get(store: OrderedDict[tuple[Any, ...], dict[str, Any]], key: tuple[Any, ...]) -> dict[str, Any] | None:
+    with _CACHE_LOCK:
+        val = store.get(key)
+        if val is not None:
+            store.move_to_end(key)
+        return val
+
+
+def _lru_set(
+    store: OrderedDict[tuple[Any, ...], dict[str, Any]],
+    key: tuple[Any, ...],
+    val: dict[str, Any],
+    max_items: int = _MAX_OVERVIEW_CACHE,
+) -> None:
+    with _CACHE_LOCK:
+        store[key] = val
+        store.move_to_end(key)
+        while len(store) > max_items:
+            store.popitem(last=False)
+
+
+def clear_overview_cache(session_only: bool = False) -> None:
+    """Xóa bộ nhớ đệm Trang 1 (toàn bộ hoặc chỉ của phiên hiện tại)."""
+    sid = get_session_id()
+    with _CACHE_LOCK:
+        for store in (_OVERVIEW_CACHE, _OVERVIEW_META_CACHE, _OVERVIEW_TREND_CACHE):
+            if not session_only:
+                store.clear()
+            else:
+                for k in [key for key in store if key and key[0] == sid]:
+                    store.pop(k, None)
+
+
+def warm_default_overview_cache() -> None:
+    """Tính trước JSON Tổng quan mặc định Olist khi khởi động để lần mở đầu tiên phản hồi tức thì."""
+    df, meta = load_orders_data(force_refresh=False)
+    scope = _overview_scope_key(meta)
+    meta_payload = get_overview_meta(df, meta)
+    _lru_set(_OVERVIEW_META_CACHE, scope, meta_payload, max_items=24)
+
+    default_key = (scope, "all", "ALL", "month", None, None)
+    ov_payload = build_overview_payload(
+        df=df,
+        db_meta=meta,
+        date_preset="all",
+        state="ALL",
+        granularity="month",
+        start_date=None,
+        end_date=None,
+    )
+    _lru_set(_OVERVIEW_CACHE, default_key, ov_payload)
 
 
 class AuditRequest(BaseModel):
@@ -76,7 +157,13 @@ def health_check() -> dict[str, object]:
 def overview_meta() -> dict[str, object]:
     """Lấy danh sách bộ lọc (bang, mốc thời gian) và trạng thái nguồn dữ liệu."""
     df, meta = load_orders_data(force_refresh=False)
-    return get_overview_meta(df, meta)
+    key = _overview_scope_key(meta)
+    cached = _lru_get(_OVERVIEW_META_CACHE, key)
+    if cached is not None:
+        return cached
+    payload = get_overview_meta(df, meta)
+    _lru_set(_OVERVIEW_META_CACHE, key, payload, max_items=24)
+    return payload
 
 
 @router.get("/overview")
@@ -90,7 +177,11 @@ def overview_data(
     """Trả về toàn bộ chỉ số, chuỗi thời gian và ma trận hành vi cho Trang 1."""
     df, meta = load_orders_data(force_refresh=False)
     gran = "week" if granularity == "week" else "month"
-    return build_overview_payload(
+    key = (_overview_scope_key(meta), date_preset, state, gran, start_date, end_date)
+    cached = _lru_get(_OVERVIEW_CACHE, key)
+    if cached is not None:
+        return cached
+    payload = build_overview_payload(
         df=df,
         db_meta=meta,
         date_preset=date_preset,
@@ -99,6 +190,8 @@ def overview_data(
         start_date=start_date,
         end_date=end_date,
     )
+    _lru_set(_OVERVIEW_CACHE, key, payload)
+    return payload
 
 
 @router.get("/overview/trend")
@@ -110,9 +203,13 @@ def overview_trend_only(
     end_date: str | None = Query(default=None),
 ) -> dict[str, object]:
     """Trả về nhanh riêng chuỗi xu hướng đơn hàng theo tháng hoặc theo tuần."""
-    df, _ = load_orders_data(force_refresh=False)
+    df, meta = load_orders_data(force_refresh=False)
     gran = "week" if granularity == "week" else "month"
-    return build_overview_trend_only(
+    key = (_overview_scope_key(meta), date_preset, state, gran, start_date, end_date)
+    cached = _lru_get(_OVERVIEW_TREND_CACHE, key)
+    if cached is not None:
+        return cached
+    payload = build_overview_trend_only(
         df=df,
         date_preset=date_preset,
         state=state,
@@ -120,11 +217,14 @@ def overview_trend_only(
         start_date=start_date,
         end_date=end_date,
     )
+    _lru_set(_OVERVIEW_TREND_CACHE, key, payload)
+    return payload
 
 
 @router.post("/refresh")
 def refresh_data() -> dict[str, object]:
     """Làm mới bộ nhớ đệm dữ liệu đang kích hoạt."""
+    clear_overview_cache(session_only=False)
     df, meta = load_orders_data(force_refresh=True)
     return {
         "status": "refreshed",
@@ -140,8 +240,9 @@ def export_overview(
     granularity: str = Query(default="month"),
     start_date: str | None = Query(default=None),
     end_date: str | None = Query(default=None),
+    format: str = Query(default="xlsx"),
 ) -> Response:
-    """Tải về báo cáo phân tích Trang 1 dưới dạng tệp CSV."""
+    """Tải về báo cáo phân tích Trang 1 (mặc định Excel .xlsx định dạng chuẩn; hỗ trợ ?format=csv)."""
     df, meta = load_orders_data(force_refresh=False)
     gran = "week" if granularity == "week" else "month"
     payload = build_overview_payload(
@@ -153,12 +254,23 @@ def export_overview(
         start_date=start_date,
         end_date=end_date,
     )
-    csv_bytes = export_overview_csv(payload)
-    state_tag = (state or "ALL").strip().upper()
-    filename = f"bao_cao_tong_quan_{state_tag}.csv"
+    raw_tag = (state or "ALL").strip().upper()
+    state_tag = re.sub(r"[^A-Z0-9_-]", "", raw_tag) or "ALL"
+
+    if format.strip().lower() == "csv":
+        csv_bytes = export_overview_csv(payload)
+        filename = f"bao_cao_tong_quan_{state_tag}.csv"
+        return Response(
+            content=csv_bytes,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+
+    xlsx_bytes = export_overview_excel(payload)
+    filename = f"bao_cao_tong_quan_{state_tag}.xlsx"
     return Response(
-        content=csv_bytes,
-        media_type="text/csv; charset=utf-8",
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
@@ -226,7 +338,7 @@ def audit_store_csv(req: AuditRequest) -> dict[str, Any]:
 def activate_store_csv(req: AuditRequest) -> dict[str, Any]:
     """Chuẩn hóa lần cuối và kích hoạt tệp CSV thành nguồn dữ liệu chính cho toàn Dashboard."""
     try:
-        return activate_staged_csv(
+        res = activate_staged_csv(
             session_id=req.session_id,
             mapping=req.mapping,
             cutoff_date=req.cutoff_date,
@@ -237,6 +349,8 @@ def activate_store_csv(req: AuditRequest) -> dict[str, Any]:
             duplicate_order_mode=req.duplicate_order_mode,
             strict_review_leakage=req.strict_review_leakage,
         )
+        clear_overview_cache(session_only=True)
+        return res
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
@@ -246,6 +360,7 @@ def activate_store_csv(req: AuditRequest) -> dict[str, Any]:
 @router.post("/data/reset-olist")
 def reset_dataset_to_olist() -> dict[str, Any]:
     """Khôi phục nguồn dữ liệu đang chạy về tập chuẩn Olist (PostgreSQL 17)."""
+    clear_overview_cache(session_only=True)
     meta = reset_to_olist(force_refresh=False)
     return {
         "status": "reset",
