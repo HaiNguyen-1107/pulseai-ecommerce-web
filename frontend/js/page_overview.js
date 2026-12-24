@@ -1,6 +1,5 @@
 /**
- * Giao diện và tương tác cho Trang 1: Tổng quan Khách hàng & Phân tích Hành vi.
- * Thiết kế theo chuẩn Modern Analytics Craft (Progressive Disclosure, Focal Highlighting, Zero Card-in-Card).
+ * Giao diện và xử lý tương tác cho Trang 1: Tổng quan Khách hàng & Phân tích Hành vi.
  */
 window.PageOverview = (() => {
   const state = {
@@ -404,7 +403,7 @@ window.PageOverview = (() => {
           </div>
           <div class="ov-drawer-block">
             <h4>Liên kết với Mô hình AI &amp; SHAP</h4>
-            <p>Nhóm đánh giá thấp <strong>1–2 sao</strong> chiếm <strong>${fmtDec(revSum.low_star_share_pct, 2)}%</strong> (${fmtInt(revSum.low_star_count)} khách, tỷ lệ mua lại ${fmtDec(revSum.low_star_repeat_rate, 2)}%). Khi kết hợp đa biến cùng thời gian giao hàng và giá trị đơn ở <strong>Trang 4 (Dự báo &amp; SHAP)</strong>, đánh giá trải nghiệm vẫn đóng góp vào tín hiệu dự báo cá nhân hóa.</p>
+            <p>Nhóm đánh giá thấp <strong>1–2 sao</strong> chiếm <strong>${fmtDec(revSum.low_star_share_pct, 2)}%</strong> (${fmtInt(revSum.low_star_count)} khách, tỷ lệ mua lại ${fmtDec(revSum.low_star_repeat_rate, 2)}%). Khi kết hợp đa biến cùng thời gian giao hàng và giá trị đơn ở <strong>Dự báo &amp; giải thích AI (SHAP)</strong>, đánh giá trải nghiệm vẫn đóng góp vào tín hiệu dự báo cá nhân hóa.</p>
           </div>
         `,
       },
@@ -614,7 +613,7 @@ window.PageOverview = (() => {
                </button>
              </div>`
           : `
-      <!-- 2. Lưới 4 Thẻ KPI Độc lập Nhịp điệu (Horizon 2-Zone + Volt Pro Micro-Visuals) -->
+      <!-- 2. Lưới 4 Thẻ KPI tổng quan -->
       <section class="ov-kpi-grid" aria-label="Các chỉ số cốt lõi">
         <!-- KPI 1 -->
         <div class="ov-kpi-card searchable-card" data-keywords="tong don hoan thanh delivered order giao dich">
@@ -914,7 +913,7 @@ window.PageOverview = (() => {
                   )
           }
 
-          <!-- Thẻ 3: Tỷ lệ mua lại theo Đánh giá sao (Cột Viên Thuốc trong Rãnh Dọc — Volt Pro Craft) -->
+          <!-- Thẻ 3: Tỷ lệ mua lại theo Đánh giá sao -->
           ${
             !hasCohortBase
               ? renderEmptyCohortCard(

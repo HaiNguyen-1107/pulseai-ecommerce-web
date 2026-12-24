@@ -454,7 +454,7 @@ def _extract_custom_ml_snapshot(orders_df: pd.DataFrame, db_meta: dict[str, Any]
             "can_train": False,
             "reason": (
                 f"Không có đơn hàng nào trước mốc chốt {snap_ts.strftime('%d/%m/%Y')} cho cửa sổ {win_days} ngày. "
-                "Vui lòng giảm cửa sổ ngày ở Trang 2 hoặc khôi phục dữ liệu chuẩn Olist."
+                "Vui lòng giảm cửa sổ ngày ở mục Nguồn dữ liệu hoặc khôi phục dữ liệu chuẩn Olist."
             ),
         }
 
@@ -517,7 +517,7 @@ def _extract_custom_ml_snapshot(orders_df: pd.DataFrame, db_meta: dict[str, Any]
         reason = (
             f"Tệp CSV đang nạp hiện có {cohort_repeats:,} khách mua lại trong Cohort (< 30) hoặc chỉ có {snap_pos} ca dương trước mốc "
             f"{snap_ts.strftime('%d/%m/%Y')}, chưa đủ mẫu tối thiểu để huấn luyện lại 4 mô hình đáng tin cậy. "
-            "Hãy mở rộng cửa sổ ngày ở Trang 2 hoặc khôi phục bộ trọng số chuẩn Olist."
+            "Hãy mở rộng cửa sổ ngày ở mục Nguồn dữ liệu hoặc khôi phục bộ trọng số chuẩn Olist."
         )
 
     return agg, {
@@ -1058,9 +1058,9 @@ def _build_full_payload(
             tags.append("#1 5-Fold CV")
         if nm == "XGBoost":
             if nm == best_pr_row["model_name"]:
-                tags.append("PR-AUC cao nhất · SHAP Trang 4")
+                tags.append("PR-AUC cao nhất · Đang dùng SHAP")
             else:
-                tags.append("SHAP Trang 4")
+                tags.append("Đang dùng SHAP")
         elif nm == best_roc_row["model_name"]:
             tags.append("Dẫn đầu ROC-AUC Test")
         elif nm == best_pr_row["model_name"]:
@@ -1219,7 +1219,7 @@ def apply_trained_to_predict() -> dict[str, Any]:
             reset_active_predict_bundle()
             return {
                 "status": "baseline_synced",
-                "message": "Trang 4 (SHAP) đang sử dụng bộ trọng số chuẩn Olist.",
+                "message": "Mục Dự báo & giải thích AI (SHAP) đang sử dụng bộ trọng số chuẩn Olist.",
                 "is_retrained_applied": False,
             }
         run["applied_to_predict"] = True
@@ -1241,7 +1241,7 @@ def apply_trained_to_predict() -> dict[str, Any]:
     )
     return {
         "status": "applied",
-        "message": f"Đã áp dụng mô hình XGBoost mới ({run['source_name']}) sang Trang 4 (Dự báo & Giải thích AI).",
+        "message": f"Đã áp dụng mô hình XGBoost mới ({run['source_name']}) sang Dự báo & Giải thích AI (SHAP).",
         "is_retrained_applied": True,
     }
 
@@ -1255,7 +1255,7 @@ def reset_models_to_olist_baseline() -> dict[str, Any]:
     reset_active_predict_bundle()
     return {
         "status": "reset_olist",
-        "message": "Đã khôi phục bộ trọng số chuẩn Olist cho cả Trang 5 và Trang 4 (SHAP).",
+        "message": "Đã khôi phục bộ trọng số chuẩn Olist cho cả Đánh giá & huấn luyện và Dự báo & SHAP.",
         "overview": get_models_overview(threshold=0.50, selected_model="XGBoost"),
     }
 

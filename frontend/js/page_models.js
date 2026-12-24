@@ -210,7 +210,7 @@ window.PageModels = (() => {
         </div>
       </div>
 
-      <div class="ov-kpi-card searchable-card" data-keywords="pr auc xgboost shap trang 4">
+      <div class="ov-kpi-card searchable-card" data-keywords="pr auc xgboost shap du bao giai thich ai">
         <div class="ov-kpi-head">
           <div class="ov-kpi-head-left">
             <span class="ov-kpi-icon ov-kpi-icon--amber" aria-hidden="true">
@@ -219,7 +219,7 @@ window.PageModels = (() => {
             <span class="ov-kpi-label truncate">PR-AUC (SHAP)</span>
           </div>
           <span class="ov-delta-chip ${sh.is_applied_to_predict ? "ov-delta-chip--green" : "ov-delta-chip--amber"}">
-            ${sh.is_applied_to_predict ? "Trang 4" : "Chưa áp"}
+            ${sh.is_applied_to_predict ? "Đang dùng" : "Chưa dùng"}
           </span>
         </div>
         <div class="ov-kpi-main">
@@ -510,12 +510,12 @@ window.PageModels = (() => {
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           ${
             needsApplyToPredict
-              ? `<button id="btnQuickApplyTop" type="button" class="btn-cta-dark" style="height:32px; font-size:12.5px;">Áp dụng sang Trang 4 (SHAP) →</button>`
+              ? `<button id="btnQuickApplyTop" type="button" class="btn-cta-dark" style="height:32px; font-size:12.5px;">Áp dụng sang Dự báo &amp; SHAP →</button>`
               : ""
           }
           ${
             state.actionStatus.showJumpPredict
-              ? `<button id="btnJumpToPredictAfterApply" type="button" class="btn-cta-dark" style="height:32px; font-size:12.5px;">Mở Trang 4 xem SHAP →</button>`
+              ? `<button id="btnJumpToPredictAfterApply" type="button" class="btn-cta-dark" style="height:32px; font-size:12.5px;">Mở Dự báo &amp; SHAP →</button>`
               : ""
           }
         </div>
@@ -532,15 +532,15 @@ window.PageModels = (() => {
         : needsApplyToPredict
           ? `
       <div class="ai-notice-banner ai-notice-banner--ok">
-        <span class="font-medium">Đã huấn luyện xong 4 mô hình cho <strong>${escHtml(ctx.source_name)}</strong> nhưng chưa đồng bộ sang Trang 4 (SHAP).</span>
-        <button id="btnQuickApplyTop" type="button" class="btn-cta-dark shrink-0" style="height:32px; font-size:12.5px;">Áp dụng sang Trang 4 (SHAP) →</button>
+        <span class="font-medium">Đã huấn luyện xong 4 mô hình cho <strong>${escHtml(ctx.source_name)}</strong> nhưng chưa đồng bộ sang Dự báo &amp; SHAP.</span>
+        <button id="btnQuickApplyTop" type="button" class="btn-cta-dark shrink-0" style="height:32px; font-size:12.5px;">Áp dụng sang Dự báo &amp; SHAP →</button>
       </div>`
           : "";
 
     const smallSampleBanner =
       Number(sm.test_pos || 0) > 0 && Number(sm.test_pos || 0) < 5
         ? `<div class="ai-notice-banner ai-notice-banner--warn">
-             <span><strong>Cảnh báo cỡ mẫu kiểm định nhỏ:</strong> Tập Test chỉ có <strong>${fmtInt(sm.test_pos)} ca mua lại</strong> trên ${fmtInt(ctx.test_total)} khách nên ROC-AUC / Recall / F1 chỉ mang tính tham khảo kỹ thuật; ưu tiên kết hợp Trang 1 &amp; Trang 3.</span>
+             <span><strong>Cảnh báo cỡ mẫu kiểm định nhỏ:</strong> Tập Test chỉ có <strong>${fmtInt(sm.test_pos)} ca mua lại</strong> trên ${fmtInt(ctx.test_total)} khách nên ROC-AUC / Recall / F1 chỉ mang tính tham khảo kỹ thuật; ưu tiên kết hợp Tổng quan &amp; Phân khúc.</span>
            </div>`
         : "";
 
@@ -584,7 +584,7 @@ window.PageModels = (() => {
             ${
               ctx.applied_to_predict
                 ? `<button id="btnModelsJumpPredict" type="button" class="btn-ghost-clean">
-                     <span>Trang 4 · SHAP</span>
+                     <span>Dự báo &amp; SHAP</span>
                      <span aria-hidden="true">→</span>
                    </button>`
                 : ""
@@ -782,7 +782,7 @@ window.PageModels = (() => {
               </button>
 
               <button id="btnApplyModelToPredict" type="button" ${state.training ? "disabled" : ""} class="btn-ghost-clean" style="height:38px; border-color:rgba(79,70,229,0.28); color:#4338ca;">
-                Áp dụng sang Trang 4 (SHAP)
+                Áp dụng sang Dự báo &amp; SHAP
               </button>
 
               <button id="btnResetOlistModels" type="button" ${state.training ? "disabled" : ""} class="btn-ghost-clean" style="height:38px;">
@@ -994,7 +994,7 @@ window.PageModels = (() => {
       state.kpisOverride = null;
       state.actionStatus = {
         type: "success",
-        message: `Hoàn tất huấn luyện 4 mô hình trên ${ov.model_context?.source_name || "nguồn hiện tại"}. Nhấn "Áp dụng sang Trang 4 (SHAP)" để đồng bộ chấm điểm.`,
+        message: `Hoàn tất huấn luyện 4 mô hình trên ${ov.model_context?.source_name || "nguồn hiện tại"}. Nhấn "Áp dụng sang Dự báo & SHAP" để đồng bộ chấm điểm.`,
       };
     } catch (err) {
       state.actionStatus = {
@@ -1027,7 +1027,7 @@ window.PageModels = (() => {
     } catch (err) {
       state.actionStatus = {
         type: "error",
-        message: err.message || "Không thể áp dụng mô hình sang Trang 4.",
+        message: err.message || "Không thể áp dụng mô hình sang Dự báo & SHAP.",
       };
       renderMain(container);
     }

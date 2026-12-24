@@ -728,7 +728,7 @@ def _build_audit_and_clean_df(
             {
                 "type": "optional_full",
                 "title": "Đầy đủ toàn bộ tín hiệu hành vi",
-                "message": "Tệp cung cấp đủ Khu vực, Phí ship, Đánh giá sao và Trả góp để hiển thị đầy đủ Ma trận Hành vi 4 chiều trên Trang 1.",
+                "message": "Tệp cung cấp đủ Khu vực, Phí ship, Đánh giá sao và Trả góp để hiển thị đầy đủ Ma trận Hành vi 4 chiều trên Tổng quan & phân tích.",
             }
         )
 
@@ -736,13 +736,13 @@ def _build_audit_and_clean_df(
         ml_msg = "Không còn đơn hàng hợp lệ sau khi lọc điều kiện Ngày chốt và Trạng thái. Vui lòng kiểm tra lại cấu hình."
     elif ml_ready:
         ml_msg = (
-            f"Phân tích EDA (Trang 1) & Phân cụm RFM (Trang 3) sẵn sàng. Cohort {effective_window} ngày có "
+            f"Tổng quan & phân tích và Phân khúc RFM sẵn sàng. Cohort {effective_window} ngày có "
             f"{cohort_repeat_count:,} khách mua lại (>= 30), đủ điều kiện cho 4 mô hình Logistic Regression, Random Forest, XGBoost, MLP."
         )
     else:
         ml_msg = (
-            f"Phân tích EDA (Trang 1){' và Phân cụm RFM (Trang 3)' if rfm_ready else ''} sẵn sàng. "
-            f"Cohort {effective_window} ngày hiện có {cohort_repeat_count} khách mua lại (< 30), chưa đủ mẫu để huấn luyện lại 4 mô hình ML ở Trang 4/5."
+            f"Tổng quan & phân tích{' và Phân khúc RFM' if rfm_ready else ''} sẵn sàng. "
+            f"Cohort {effective_window} ngày hiện có {cohort_repeat_count} khách mua lại (< 30), chưa đủ mẫu để huấn luyện lại 4 mô hình ML."
         )
 
     if available_signals["review"] and not available_signals["review_date"]:

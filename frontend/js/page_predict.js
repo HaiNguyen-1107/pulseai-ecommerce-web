@@ -1,10 +1,5 @@
 /**
- * Giao diện và tương tác cho Trang 4: Dự báo Mua lại 180 ngày & Giải thích AI (SHAP).
- * Thiết kế lại hoàn toàn theo chuẩn Explainable AI UX (Google PAIR) & Fooji Editorial Craft:
- * - Tiêu đề trực tiếp trên nền + Ngăn kéo chú giải Platt / SHAP Log-odds
- * - Studio Chấm điểm & SHAP Waterfall hợp nhất (Zero Card-in-Card, Fooji Underline Tabs)
- * - Global SHAP Bar (Focal Highlighting) & Beeswarm
- * - Bảng Danh sách Ưu tiên AI toàn chiều rộng (20% Kiểm định / 100% Toàn bộ mới nhất)
+ * Giao diện và xử lý tương tác cho Trang 4: Dự báo Mua lại 180 ngày & Giải thích AI (SHAP).
  */
 window.PagePredict = (() => {
   const state = {
@@ -382,7 +377,7 @@ window.PagePredict = (() => {
               <div class="text-[13.5px] font-semibold text-amber-900">Đã chặn chấm điểm lệch miền (Olist BRL &ne; CSV cửa hàng)</div>
               <p class="text-[12.5px] text-slate-600 max-w-2xl mx-auto leading-relaxed">${escHtml(qData.domain_block_reason || "Cần huấn luyện mô hình riêng cho dữ liệu cửa hàng tại Trang Đánh giá & Huấn luyện.")}</p>
               <div>
-                <button id="btnQueueBlockedToModels" type="button" class="btn-cta-dark">Huấn luyện mô hình riêng ở Trang 5 →</button>
+                <button id="btnQueueBlockedToModels" type="button" class="btn-cta-dark">Mở Đánh giá &amp; huấn luyện →</button>
               </div>
             </td>
           </tr>
@@ -657,7 +652,7 @@ window.PagePredict = (() => {
       <div class="ai-notice-banner ai-notice-banner--warn">
         <div class="space-y-0.5 max-w-3xl">
           <div class="font-semibold">Đang hiển thị mô hình tham chiếu Olist (BRL) — Chưa huấn luyện riêng cho ${escHtml(dbMeta.source_name)}</div>
-          <p class="text-[12.5px] opacity-90 m-0">Hệ thống đã chặn chấm 100% khách cửa hàng bằng mô hình Olist để tránh sai lệch đơn vị tiền tệ. Hãy huấn luyện và áp dụng mô hình riêng ở Trang 5.</p>
+          <p class="text-[12.5px] opacity-90 m-0">Hệ thống đã chặn chấm 100% khách cửa hàng bằng mô hình Olist để tránh sai lệch đơn vị tiền tệ. Hãy huấn luyện và áp dụng mô hình riêng ở mục Đánh giá &amp; huấn luyện.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <button id="btnPredictBannerTrainModels" type="button" class="btn-cta-dark">Huấn luyện mô hình riêng →</button>
@@ -668,7 +663,7 @@ window.PagePredict = (() => {
         ? `
         <div class="ai-notice-banner ai-notice-banner--ok">
           <span>Đang chạy <strong>XGBoost huấn luyện riêng</strong> cho <strong>${escHtml(ov.bound_source_name || dbMeta.source_name)}</strong> (${fmtInt(mi.n_features)} đặc trưng · mốc ${escHtml(mi.snapshot_date_vi)}).</span>
-          <span class="ov-delta-chip ov-delta-chip--green">Đồng bộ Trang 5</span>
+          <span class="ov-delta-chip ov-delta-chip--green">Mô hình riêng</span>
         </div>`
         : "";
 
@@ -713,7 +708,7 @@ window.PagePredict = (() => {
       ${outOfDomainBanner}
       ${missingCustBanner}
 
-      <!-- 2. Studio Chấm điểm Cá nhân & Giải thích Local SHAP Waterfall (Fooji Underline Tabs) -->
+      <!-- 2. Khu vực Chấm điểm Cá nhân & Giải thích Local SHAP Waterfall -->
       <section class="ai-studio-card searchable-card" data-keywords="du bao shap waterfall platt what-if log-odds xac suat">
         <div class="ai-tab-bar">
           <div class="ai-tabs" role="tablist">
