@@ -75,10 +75,11 @@ window.AppCharts = (() => {
     const origNewPlot = Plotly.newPlot;
     Plotly.newPlot = function (gd) {
       const target = typeof gd === "string" ? document.getElementById(gd) : gd;
+      hideChartTooltip();
       const promise = origNewPlot.apply(this, arguments);
       const bindTooltip = () => {
-        if (!target || typeof target.on !== "function" || target.__htmlTooltipBound) return;
-        target.__htmlTooltipBound = true;
+        if (!target || typeof target.on !== "function") return;
+        // Plotly.newPlot gọi purge() xóa hết listener plotly_hover cũ nên phải gắn lại mỗi lần vẽ mới
         target.on("plotly_hover", (ev) => {
           if (!ev || !ev.points || !ev.points.length) return;
           const valid = ev.points.filter((p) => (p.fullData && p.fullData.hoverinfo) !== "skip");
@@ -115,7 +116,10 @@ window.AppCharts = (() => {
           tip.style.top = `${Math.round(top)}px`;
         });
         target.on("plotly_unhover", hideChartTooltip);
-        target.addEventListener("mouseleave", hideChartTooltip);
+        if (!target.__mouseLeaveTooltipBound) {
+          target.__mouseLeaveTooltipBound = true;
+          target.addEventListener("mouseleave", hideChartTooltip);
+        }
       };
       if (promise && typeof promise.then === "function") {
         promise.then(bindTooltip).catch(() => {});
