@@ -8,12 +8,11 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.db import load_orders_data
-from backend.router import router as api_router, warm_default_overview_cache
+from backend.router import router as api_router
 from backend.session_ctx import (
     SESSION_COOKIE_NAME,
     SESSION_HEADER_NAME,
@@ -29,12 +28,8 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Nạp trước bộ nhớ đệm dữ liệu đơn hàng và tổng quan mặc định khi máy chủ khởi động."""
+    """Nạp trước bộ nhớ đệm dữ liệu đơn hàng khi máy chủ khởi động."""
     load_orders_data(force_refresh=False)
-    try:
-        warm_default_overview_cache()
-    except Exception:
-        pass
     yield
 
 
@@ -43,7 +38,6 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
-app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 @app.middleware("http")
@@ -67,6 +61,12 @@ async def session_isolation_middleware(request: Request, call_next):
     finally:
         reset_session_id(token)
 
+    path = request.url.path or ""
+    if path == "/" or path.endswith(".html"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+    elif path.startswith("/static/js/") or path.startswith("/static/css/"):
+        response.headers["Cache-Control"] = "no-cache, must-revalidate"
+
     if need_cookie:
         response.set_cookie(
             key=SESSION_COOKIE_NAME,
@@ -86,7 +86,10 @@ app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 @app.get("/")
 def serve_index() -> FileResponse:
     """Phục vụ trang giao diện chính SPA."""
-    return FileResponse(str(FRONTEND_DIR / "index.html"))
+    return FileResponse(
+        str(FRONTEND_DIR / "index.html"),
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+    )
 
 
 if __name__ == "__main__":
