@@ -254,7 +254,7 @@ window.AppCharts = (() => {
         marker: { color: "#4F46E5", size: 5.5, line: { color: "#FFFFFF", width: 1.6 } },
         fill: "tozeroy",
         fillcolor: "rgba(79, 70, 229, 0.095)",
-        hovertemplate: "<b>Mốc <= %{x} ngày</b><br>Tích lũy: <b>%{y:.2f}%</b> (%{customdata} khách)<extra></extra>",
+        hovertemplate: "<b>Mốc ≤ %{x} ngày</b><br>Tích lũy: <b>%{y:.2f}%</b> (%{customdata} khách)<extra></extra>",
       };
 
       const markerTrace = {
