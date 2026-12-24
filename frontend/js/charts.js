@@ -1,9 +1,131 @@
 /**
- * Hàm vẽ biểu đồ tương tác Plotly.js cho Trang 1.
+ * Các hàm vẽ biểu đồ tương tác Plotly.js cho hệ thống PulseAI.
  * Tích hợp ResizeObserver để chống tràn khung SVG khi tải lại trang hoặc đổi kích thước màn hình.
  */
 window.AppCharts = (() => {
   const FONT_FAMILY = "'Be Vietnam Pro', Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+
+  // HTML Tooltip dùng chung cho toàn bộ 12 biểu đồ Plotly (loại bỏ triệt để lỗi SVG text nhảy ra khỏi hộp trắng trên Chromium)
+  function getTooltipEl() {
+    let tip = document.getElementById("pulseChartTooltip");
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.id = "pulseChartTooltip";
+      tip.className = "pulse-chart-tooltip";
+      document.body.appendChild(tip);
+    }
+    return tip;
+  }
+
+  function formatTemplateValue(val, spec) {
+    if (val === null || val === undefined) return "";
+    if (!spec) return String(val);
+    const num = Number(val);
+    if (!Number.isFinite(num)) return String(val);
+    const plus = spec.includes("+");
+    const comma = spec.includes(",");
+    const decMatch = spec.match(/\.(\d+)f/);
+    const digits = decMatch ? Number(decMatch[1]) : null;
+    let out = "";
+    if (comma && digits !== null) {
+      out = num.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    } else if (digits !== null) {
+      out = num.toFixed(digits);
+    } else {
+      out = String(num);
+    }
+    if (plus && num >= 0 && !out.startsWith("+")) out = "+" + out;
+    return out;
+  }
+
+  function renderPointTooltipHtml(pt) {
+    if (!pt) return "";
+    const tpl = (pt.fullData && pt.fullData.hovertemplate) || (pt.data && pt.data.hovertemplate) || "";
+    if (!tpl) {
+      if (pt.text) return String(pt.text);
+      const yStr = pt.y !== undefined ? Number(pt.y).toLocaleString("vi-VN") : "";
+      return `<b>${pt.x ?? ""}</b>${yStr ? `<br>${yStr}` : ""}`;
+    }
+    const cleanTpl = String(tpl).replace(/<extra>[\s\S]*?<\/extra>/gi, "");
+    return cleanTpl.replace(/%\{([^}]+)\}/g, (_, expr) => {
+      const [pathPart, fmtSpec] = expr.split(":");
+      let val = "";
+      if (pathPart === "x") val = pt.x;
+      else if (pathPart === "y") val = pt.y;
+      else if (pathPart === "text") val = pt.text ?? "";
+      else if (pathPart === "customdata") val = pt.customdata;
+      else if (pathPart.startsWith("customdata[")) {
+        const idxMatch = pathPart.match(/^customdata\[(\d+)\]$/);
+        if (idxMatch && Array.isArray(pt.customdata)) {
+          val = pt.customdata[Number(idxMatch[1])];
+        }
+      }
+      return formatTemplateValue(val, fmtSpec);
+    });
+  }
+
+  function hideChartTooltip() {
+    const tip = document.getElementById("pulseChartTooltip");
+    if (tip) tip.classList.remove("is-visible");
+  }
+
+  function installPlotlyHoverFix() {
+    if (typeof Plotly === "undefined" || Plotly.__hoverLayerFixInstalled) return;
+    Plotly.__hoverLayerFixInstalled = true;
+    const origNewPlot = Plotly.newPlot;
+    Plotly.newPlot = function (gd) {
+      const target = typeof gd === "string" ? document.getElementById(gd) : gd;
+      const promise = origNewPlot.apply(this, arguments);
+      const bindTooltip = () => {
+        if (!target || typeof target.on !== "function" || target.__htmlTooltipBound) return;
+        target.__htmlTooltipBound = true;
+        target.on("plotly_hover", (ev) => {
+          if (!ev || !ev.points || !ev.points.length) return;
+          const valid = ev.points.filter((p) => (p.fullData && p.fullData.hoverinfo) !== "skip");
+          if (!valid.length) return;
+          const htmlParts = valid.map(renderPointTooltipHtml).filter(Boolean);
+          if (!htmlParts.length) return;
+
+          const tip = getTooltipEl();
+          tip.innerHTML = htmlParts.join('<div style="margin:5px 0;border-top:1px solid #E2E8F0;"></div>');
+          tip.classList.add("is-visible");
+
+          const mouseEv = ev.event;
+          let cx = 0;
+          let cy = 0;
+          if (mouseEv && Number.isFinite(mouseEv.clientX) && Number.isFinite(mouseEv.clientY)) {
+            cx = mouseEv.clientX;
+            cy = mouseEv.clientY;
+          } else {
+            const rect = target.getBoundingClientRect();
+            const p0 = valid[0];
+            cx = rect.left + (p0.xaxis ? p0.xaxis._offset + p0.xaxis.d2p(p0.x) : rect.width / 2);
+            cy = rect.top + (p0.yaxis ? p0.yaxis._offset + p0.yaxis.d2p(p0.y) : rect.height / 2);
+          }
+          const tw = tip.offsetWidth || 160;
+          const th = tip.offsetHeight || 48;
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          let left = cx + 14;
+          if (left + tw > vw - 10) left = Math.max(8, cx - tw - 14);
+          let top = cy - th / 2;
+          if (top < 8) top = 8;
+          if (top + th > vh - 8) top = vh - th - 8;
+          tip.style.left = `${Math.round(left)}px`;
+          tip.style.top = `${Math.round(top)}px`;
+        });
+        target.on("plotly_unhover", hideChartTooltip);
+        target.addEventListener("mouseleave", hideChartTooltip);
+      };
+      if (promise && typeof promise.then === "function") {
+        promise.then(bindTooltip).catch(() => {});
+      } else {
+        bindTooltip();
+      }
+      return promise;
+    };
+  }
+  installPlotlyHoverFix();
 
   function formatNumberVi(val) {
     return Number(val || 0).toLocaleString("vi-VN");
@@ -237,7 +359,7 @@ window.AppCharts = (() => {
     renderAfterLayout(el, () => {
       const xDays = points.map((p) => p.days);
       const yPct = points.map((p) => p.pct);
-      const customCounts = points.map((p) => formatNumberVi(p.count));
+      const customCounts = points.map((p) => [formatNumberVi(p.count), p.days]);
 
       const maxX = Math.max(...xDays);
       // Ẩn nhãn 14d trên trục X để không dính chữ với 7d và 30d (vẫn giữ điểm 14d trên đường cong và tooltip)
@@ -254,7 +376,7 @@ window.AppCharts = (() => {
         marker: { color: "#4F46E5", size: 5.5, line: { color: "#FFFFFF", width: 1.6 } },
         fill: "tozeroy",
         fillcolor: "rgba(79, 70, 229, 0.095)",
-        hovertemplate: "<b>Mốc ≤ %{x} ngày</b><br>Tích lũy: <b>%{y:.2f}%</b> (%{customdata} khách)<extra></extra>",
+        hovertemplate: "<b>Mốc ≤ %{customdata[1]} ngày</b><br>Tích lũy: <b>%{y:.2f}%</b> (%{customdata[0]} khách)<extra></extra>",
       };
 
       const markerTrace = {
@@ -859,7 +981,7 @@ window.AppCharts = (() => {
       const xPct = list.map((r) => r.share_pct);
       const maxX = Math.max(...xPct, 1);
 
-      // Focal Highlighting: Top 3 đặc trưng dẫn đầu tô Indigo nhấn, phần còn lại xám slate dịu mắt
+      // Nhấn màu Indigo cho Top 3 đặc trưng dẫn đầu, các biến còn lại dùng màu xám trung tính
       const nTotal = list.length;
       const barColors = list.map((_, idx) => {
         if (idx >= nTotal - 3) return "#4F46E5";

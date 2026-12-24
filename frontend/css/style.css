@@ -92,7 +92,7 @@ select:focus-visible,
 }
 
 /* ==========================================================================
-   Khung ứng dụng (Shell: Sidebar + Topbar) — Triết lý Calm Editorial Craft
+   Khung ứng dụng chính (Sidebar + Topbar)
    ========================================================================== */
 
 .app-sidebar {
@@ -331,6 +331,33 @@ select:focus-visible,
 
 .dash-card[id] {
   scroll-margin-top: 84px;
+}
+
+/* Ẩn SVG tooltip mặc định của Plotly (dễ lỗi nhảy text trên Chromium) để dùng HTML tooltip chuẩn xác */
+.js-plotly-plot .hoverlayer g.hovertext,
+.js-plotly-plot .hoverlayer g.axistext {
+  display: none !important;
+}
+
+.pulse-chart-tooltip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.45;
+  color: #0F172A;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.08s ease;
+}
+.pulse-chart-tooltip.is-visible {
+  opacity: 1;
 }
 
 .dash-card:hover {
@@ -628,7 +655,7 @@ select:focus-visible,
 }
 
 /* ==========================================================================
-   4 Thẻ KPI Độc lập Nhịp điệu cho Trang 1 (Horizon 2-Zone + Volt Pro Micro-Visuals)
+   4 Thẻ KPI tổng quan cho Trang 1
    ========================================================================== */
 .ov-kpi-grid {
   display: grid;
@@ -785,7 +812,7 @@ select:focus-visible,
   display: block;
 }
 
-/* Dải Hero Stat trong thẻ Xu hướng đơn hàng (cảm hứng Horizon + Volt Pro) */
+/* Dải chỉ số chính trong thẻ Xu hướng đơn hàng */
 .ov-trend-hero {
   display: flex;
   flex-wrap: wrap;
@@ -829,7 +856,7 @@ select:focus-visible,
   color: #475569;
 }
 
-/* Mũi tên chênh lệch hướng (↑ xanh / ↓ hồng kiểu Volt Pro) */
+/* Mũi tên hiển thị chiều biến động (tăng/giảm) */
 .ov-delta-dir {
   display: inline-flex;
   align-items: center;
@@ -851,7 +878,7 @@ select:focus-visible,
   color: #64748b;
 }
 
-/* Dải Phân bố giá trị đơn hàng có Highlight chủ đạo tinh tế */
+/* Dải phân bố giá trị đơn hàng */
 .ov-val-list {
   display: flex;
   flex-direction: column;
@@ -892,7 +919,7 @@ select:focus-visible,
   letter-spacing: 0.01em;
 }
 
-/* Dải KPI Hợp nhất (Unified KPI Ribbon — dùng chung cho Trang Nguồn dữ liệu & Mô hình) */
+/* Dải KPI tổng hợp cho Trang Nguồn dữ liệu & Mô hình */
 .ov-kpi-ribbon {
   display: grid;
   grid-template-columns: 1fr;
@@ -1115,7 +1142,7 @@ select:focus-visible,
   color: #92400e;
 }
 
-/* Dải mốc thời gian phẳng (thay thế 4 hộp viền lồng nhau) */
+/* Dải mốc thời gian quay lại */
 .ov-stage-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1169,7 +1196,7 @@ select:focus-visible,
   transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Thanh phân bố giá trị & Phí giao hàng (Focal Highlighting + Capsule Polish) */
+/* Thanh phân bố giá trị và phí giao hàng */
 .ov-bar-track {
   width: 100%;
   height: 8px;
@@ -1228,7 +1255,7 @@ select:focus-visible,
   background: #475569;
 }
 
-/* Biểu đồ cột Viên thuốc trong Rãnh dọc — Đánh giá sao (Cảm hứng Volt Pro Weekly Sales) */
+/* Biểu đồ cột phân bố đánh giá sao */
 .ov-review-stage {
   position: relative;
   height: 142px;
@@ -1353,7 +1380,7 @@ select:focus-visible,
   flex-shrink: 0;
 }
 
-/* Danh sách Trả góp với Tinted Tier Tiles (Cảm hứng Volt Pro Acquisition) */
+/* Danh sách phân nhóm kỳ hạn trả góp */
 .ov-inst-list {
   display: flex;
   flex-direction: column;
@@ -1557,7 +1584,7 @@ select:focus-visible,
 }
 
 /* ==========================================================================
-   Hệ thống Bảng chuẩn SaaS toàn ứng dụng (Volt Pro + Horizon Craft — Chống dính lề)
+   Hệ thống bảng dữ liệu toàn ứng dụng
    ========================================================================== */
 
 .ui-table-head {
@@ -2111,7 +2138,7 @@ select.seg-input {
   overflow: hidden;
 }
 
-/* Fooji-style underline tab bar */
+/* Thanh tab gạch chân cho khu vực Dự báo & Giải thích AI */
 .ai-tab-bar {
   display: flex;
   flex-wrap: wrap;
